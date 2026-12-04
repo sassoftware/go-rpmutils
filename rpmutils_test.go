@@ -19,11 +19,13 @@ package rpmutils
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
 	"os"
 	"runtime"
 	"testing"
 	"testing/iotest"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -173,4 +175,18 @@ func TestReadHeaderRejectsMalformed(t *testing.T) {
 			require.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(1024*1024))
 		})
 	}
+}
+
+func TestReadExact(t *testing.T) {
+	b := bytes.NewReader(make([]byte, 1025))
+	// successful read
+	bb, err := readExact(b, 1024)
+	require.NoError(t, err)
+	assert.Equal(t, 1024, len(bb))
+	// short read
+	bb, err = readExact(b, 1024)
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	// end of file
+	bb, err = readExact(b, 1024)
+	require.ErrorIs(t, err, io.EOF)
 }
